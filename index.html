@@ -159,6 +159,7 @@
   .cp-greet .hi{font-size:18px;color:var(--ink);font-weight:400;line-height:1.35;}
   .cp-greet .q{font-size:18px;color:var(--ink2);font-weight:700;line-height:1.3;}
   .cp-sugs{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;max-width:360px;}
+  .cp-sugs-inline{justify-content:flex-start;max-width:520px;margin:2px 0 4px 42px;}
   .sug{background:#fff;border:1px solid var(--line);border-radius:32px;padding:8px 18px;font-size:13px;font-weight:500;color:var(--ink2);cursor:pointer;font-family:inherit;box-shadow:0 1px 2px rgba(15,23,34,.04);}
   .sug:hover{border-color:#d4d9e0;background:#fcfdfe;}
   .sug.more{color:var(--muted);display:inline-flex;align-items:center;gap:5px;}
@@ -197,12 +198,12 @@
   .auditcard .ak{width:42px;color:var(--faint);font-weight:700;text-transform:uppercase;font-size:10px;padding-top:1px;}
   .auditcard .av{flex:1;color:var(--ink2);font-weight:600;}
   .camplist{display:flex;flex-direction:column;gap:11px;margin-top:9px;}
-  .camprow{display:flex;flex-direction:row;align-items:center;gap:16px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 20px;cursor:pointer;font-family:inherit;width:100%;transition:transform .12s,box-shadow .12s,border-color .12s;}
+  .camprow{display:flex;flex-direction:column;align-items:stretch;gap:14px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 20px;cursor:pointer;font-family:inherit;width:100%;transition:transform .12s,box-shadow .12s,border-color .12s;}
   .camprow:hover{border-color:#d4d9e0;box-shadow:0 5px 18px rgba(15,23,34,.09);transform:translateY(-1px);}
-  .camprow .cn{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;font-weight:700;color:var(--ink2);font-size:15px;}
-  .camprow .cn .dot{flex:0 0 auto;width:9px;height:9px;border-radius:50%;background:var(--ac);animation:dotp 1.6s infinite;}
+  .camprow .head{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  .camprow .cn{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;font-weight:700;color:var(--ink2);font-size:15.5px;}
   @keyframes dotp{0%,100%{opacity:1;}50%{opacity:.35;}}
-  .camprow .cpills{flex:0 0 auto;display:flex;gap:10px;}
+  .camprow .cpills{display:flex;flex-wrap:wrap;gap:10px;}
   .camprow .chev{flex:0 0 auto;color:var(--faint);font-size:20px;line-height:1;}
   .cpill{font-size:12.5px;font-weight:600;padding:7px 15px;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums;}
   .cpill.grey{background:#f1f3f6;color:var(--muted);}
@@ -500,25 +501,50 @@ const ACTIVE=[
  {name:"Early Collections",total:45000,dialled:27300,connected:15600},
  {name:"Loyalty Check-in",total:30000,dialled:19200,connected:13100}
 ];
+const TOTAL=500;
+const CATALOG=[
+ ...ACTIVE,
+ {name:"Annual Renewal Drive",total:52000,dialled:31000,connected:20400},
+ {name:"Policy Renewal Q2",total:41000,dialled:25200,connected:16800},
+ {name:"Auto-Renewal Lapsed",total:23000,dialled:14100,connected:8600},
+ {name:"Mid-term Renewal Nudge",total:34000,dialled:0,connected:0},
+ {name:"Broadband Upsell",total:55000,dialled:34000,connected:21900},
+ {name:"Cross-sell Mobile",total:48000,dialled:29500,connected:18700},
+ {name:"Welcome Calls",total:28000,dialled:17500,connected:12400},
+ {name:"Survey Follow-up",total:26000,dialled:16200,connected:9900},
+ {name:"Referral Program",total:31000,dialled:0,connected:0},
+ {name:"Late Collections",total:38000,dialled:23800,connected:11200},
+ {name:"Premium Upgrade",total:22000,dialled:13900,connected:9100}
+];
+// filter a 500-campaign book by theme words in the query
+const STOP=new Set(['show','me','all','the','a','an','give','list','of','my','our','campaigns','campaign','running','right','now','please','that','are','for','with','only','just','find','see','i','want','to','active','dialling','dialing','which','what','how','many','let','us','can','you']);
+function filterTokens(txt){return (txt||'').toLowerCase().replace(/[^a-z0-9\s-]/g,' ').split(/\s+/).filter(w=>w.length>2&&!STOP.has(w));}
+function matchCampaigns(txt){const toks=filterTokens(txt);if(!toks.length)return null;const m=CATALOG.filter(c=>{const n=c.name.toLowerCase();return toks.some(t=>n.includes(t));});return {toks,matches:m};}
 function outcomes(c){const nc=c.dialled-c.connected;const vm=Math.round(nc*0.61);const bz=Math.round(nc*0.25);const un=nc-vm-bz;return {dialled:c.dialled,connected:c.connected,noConnect:nc,voicemail:vm,busy:bz,unreachable:un,eligible:vm+bz,rate:(c.connected/c.dialled*100).toFixed(1)};}
 function refocus(){const ni=document.getElementById('cpInput');if(ni){setTimeout(()=>ni.focus(),40);}}
 function botBlock(inner){const d=document.createElement('div');d.className='msg bot';d.innerHTML=`<div class="mk">${I.aimark}</div><div class="bc"><div class="b">${inner}</div></div>`;body.appendChild(d);scroll();return d;}
-function renderCampaignList(){const COL=[{c:'#00bae9',bg:'#e6f7fd'},{c:'#1ba672',bg:'#e6f6ef'},{c:'#faa21b',bg:'#fef3e2'},{c:'#108acc',bg:'#e7f3fb'}];let h='<div class="camplist">';ACTIVE.forEach((c,i)=>{const k=COL[i%COL.length];const cov=Math.round(c.dialled/c.total*100);const conn=Math.round(c.connected/c.dialled*100);h+=`<button class="camprow" data-i="${i}" style="--ac:${k.c}"><div class="cn"><span class="dot"></span>${c.name}</div><div class="cpills"><span class="cpill grey">${c.total.toLocaleString()} leads</span><span class="cpill dialled">${c.dialled.toLocaleString()} dialled · ${cov}% of leads</span><span class="cpill connected">${c.connected.toLocaleString()} connected · ${conn}% of dialled</span></div><span class="chev">›</span></button>`;});h+='</div>';const d=botBlock(h);d.classList.add('wide');d.querySelectorAll('.camprow').forEach(b=>{b.onclick=()=>chooseCampaign(ACTIVE[+b.dataset.i]);});}
-async function stepList(){await typing();await toolCall("Reporting fetch","counts active campaigns across the account");await botMsg(`${ACTIVE.length} campaigns are dialling right now. Tap one to dive in.`);renderCampaignList();}
-async function chooseCampaign(c){if(cpBusy||cpStage!==1)return;cpBusy=true;chosen=c;setScope('Scope: '+c.name);userMsg(c.name);await typing();await botMsg(`Scoped to ${c.name}. Ask me for today's report, or tell me what to do.`);cpStage=2;cpBusy=false;refocus();}
+function renderCampaignList(list){const arr=list||ACTIVE;const COL=[{c:'#00bae9',bg:'#e6f7fd'},{c:'#1ba672',bg:'#e6f6ef'},{c:'#faa21b',bg:'#fef3e2'},{c:'#108acc',bg:'#e7f3fb'}];let h='<div class="camplist">';arr.forEach((c,i)=>{const k=COL[i%COL.length];const dialled=c.dialled||0;const cov=Math.round(dialled/c.total*100);const conn=dialled?Math.round(c.connected/dialled*100):0;const pills=dialled?`<span class="cpill grey">${c.total.toLocaleString()} leads</span><span class="cpill dialled">${dialled.toLocaleString()} dialled · ${cov}% of leads</span><span class="cpill connected">${c.connected.toLocaleString()} connected · ${conn}% of dialled</span>`:`<span class="cpill grey">${c.total.toLocaleString()} leads</span><span class="cpill grey">Not started</span>`;h+=`<button class="camprow" data-i="${i}" style="--ac:${k.c}"><div class="head"><div class="cn">${c.name}</div><span class="chev">›</span></div><div class="cpills">${pills}</div></button>`;});h+='</div>';const d=botBlock(h);d.classList.add('wide');d.querySelectorAll('.camprow').forEach(b=>{b.onclick=()=>chooseCampaign(arr[+b.dataset.i]);});}
+async function stepList(){await typing();await toolCall("Reporting fetch","counts active campaigns across the account");await botMsg(`Of your ${TOTAL} campaigns, ${ACTIVE.length} are dialling right now. Tap one to dive in, or ask me to filter — for example, “show me all renewal campaigns”.`);renderCampaignList(ACTIVE);}
+async function stepFilter(r){await typing();await toolCall("Reporting fetch",`searches all ${TOTAL} campaigns for “${r.toks.join(' ')}”`);await botMsg(`Of your ${TOTAL} campaigns, ${r.matches.length} match “${r.toks.join(' ')}”. Tap one to dive in.`);renderCampaignList(r.matches);}
+async function stepNoMatch(r){await typing();await toolCall("Reporting fetch",`searches all ${TOTAL} campaigns`);await botMsg(`I searched all ${TOTAL} campaigns but found none matching “${r?r.toks.join(' '):'that'}”. Try a theme like renewal, win-back, collections, upsell or loyalty.`);}
+async function routeList(v,fallback){const low=(v||'').toLowerCase();const r=v?matchCampaigns(v):null;if(!v||/running|right now|active|dial/.test(low)){await stepList();return;}if(r&&r.matches.length){await stepFilter(r);return;}if(/\b(all|only|every|filter)\b/.test(low)){await stepNoMatch(r);return;}await fallback();}
+async function chooseCampaign(c){if(cpBusy||cpStage!==1)return;cpBusy=true;chosen=c;setScope('Scope: '+c.name);userMsg(c.name);await typing();await botMsg(`Scoped to ${c.name}. Ask me for today's report, or tell me what to do.`);cpStage=2;renderSugs(cpDrill);cpBusy=false;refocus();}
 async function stepReport(){const c=chosen,o=outcomes(c);await typing();await toolCall("Reporting fetch","reads lead-level data for "+c.name);await botMsg(`On ${c.name}: ${o.dialled.toLocaleString()} of ${c.total.toLocaleString()} leads dialled so far, ${o.connected.toLocaleString()} connected — a ${o.rate}% connect rate (connected of dialled). ${o.noConnect.toLocaleString()} dialled leads didn't connect.`);await typing();await toolCall("Reporting fetch","groups the "+o.noConnect.toLocaleString()+" leads by last telephony outcome");botWidget("Didn't connect · last telephony outcome",[{label:"Voicemail",val:o.voicemail,color:"#f59e0b"},{label:"Busy",val:o.busy,color:"#1250de"},{label:"Switched off / invalid",val:o.unreachable,color:"#c2ccd6"}]);await botMsg(`${o.voicemail.toLocaleString()} leads hit voicemail and ${o.busy.toLocaleString()} were busy, so ${o.eligible.toLocaleString()} leads are callable again. The ${o.unreachable.toLocaleString()} switched-off or invalid leads can't be rechurned, so I left them out.`);await botMsg("Basis: Campaign Monitoring, last telephony outcome.");guard(`Rechurning retries live leads, so I'll <b>confirm before I act</b>. Reply <b>rechurn</b> to retry all ${o.eligible.toLocaleString()} leads, or <b>schedule</b> for 6 PM.`);}
 async function stepRechurn(txt){const c=chosen,o=outcomes(c);const sched=/sched|later|6|pm|evening|tonight/i.test(txt);await typing();await toolCall("Rechurn · Manage Leads","retries the chosen leads by call outcome",true);rechurned.add(c.name);renderCampaigns();showToast("Rechurn "+(sched?"scheduled":"done")+" · "+o.eligible.toLocaleString()+" leads · captured in campaign audit trail");await botMsg(sched?`Scheduled. ${o.eligible.toLocaleString()} leads on ${c.name} will rechurn at 6 PM, set to Retry Scheduled. Captured in the campaign audit trail.`:`Done. ${o.eligible.toLocaleString()} leads on ${c.name} set to Retry Scheduled and rechurned by call outcome, voicemail and busy. Captured in the campaign audit trail.`);addAuditCard({what:`Rechurn · ${o.eligible.toLocaleString()} leads · ${c.name} · telephony outcome: voicemail, busy`,who:"Ajay Gaur · via Campaign Copilot",when:sched?"scheduled for 6:00 PM today":"just now"});botBlock('<div class="payoff"><b>From a question to done, in chat.</b><span class="small">The old way: open Manage Leads, filter by outcome, set the rechurn by hand.</span></div>');}
 async function send(){
  if(cpBusy) return;
  const inp=document.getElementById('cpInput'); if(!inp) return;
  const lp=body.querySelector('.cp-landing'); if(lp) lp.remove();
+ body.querySelectorAll('.cp-sugs-inline').forEach(e=>e.remove());
  const v=(inp.value||'').trim();
- if(cpStage===0){userMsg(v||"Which campaigns are running right now?");inp.value='';cpBusy=true;await stepList();cpStage=1;cpBusy=false;refocus();return;}
- if(cpStage===1){if(!v)return;userMsg(v);inp.value='';cpBusy=true;await typing();await botMsg("Tap one of the campaigns above to pick it.");cpBusy=false;refocus();return;}
+ if(cpStage===0){userMsg(v||"Which campaigns are running right now?");inp.value='';cpBusy=true;await routeList(v,stepList);cpStage=1;cpBusy=false;refocus();return;}
+ if(cpStage===1){if(!v)return;userMsg(v);inp.value='';cpBusy=true;await routeList(v,async()=>{await typing();await botMsg("Tap one of the campaigns above to pick it, or ask me to filter — for example, “show me all renewal campaigns”.");});cpBusy=false;refocus();return;}
  if(cpStage===2){userMsg(v||"Show me today's report");inp.value='';cpBusy=true;await stepReport();cpStage=3;cpBusy=false;refocus();return;}
  if(cpStage===3){const shown=v||"Rechurn the voicemail and busy leads";userMsg(shown);inp.value='';cpBusy=true;await stepRechurn(shown);cpStage=4;cpBusy=false;renderInput(true);const done=document.createElement('div');done.className='resetbar';done.style.marginTop='8px';const rb=document.createElement('button');rb.className='reset';rb.textContent='↻ Replay';rb.onclick=start;done.appendChild(rb);foot.appendChild(done);return;}
 }
-const cpSuggest=["Which campaigns are running right now?","Show me today's active campaigns","List active dialling campaigns"];
+const cpSuggest=["Which campaigns are running right now?","Show me all renewal campaigns","List active dialling campaigns"];
+const cpDrill=["Give me the distribution of leads that are not connected per the telephony outcome"];
+function renderSugs(list){const d=document.createElement('div');d.className='cp-sugs cp-sugs-inline';d.innerHTML=list.map(s=>`<button class="sug">${s}</button>`).join('');body.appendChild(d);scroll();d.querySelectorAll('.sug').forEach((b,i)=>{b.onclick=()=>{const inp=document.getElementById('cpInput');if(inp)inp.value=list[i];send();};});}
 function start(){
  body.innerHTML='';setScope('Scope: all campaigns');cpStage=0;cpBusy=false;chosen=null;
  renderInput(false);
